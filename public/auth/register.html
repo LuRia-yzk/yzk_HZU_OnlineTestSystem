@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>首页 · HZU在线刷题系统 · 注册</title>
+    <!-- 样式文件独立管理，路径与项目结构一致：public/css/style.css -->
+    <link rel="stylesheet" href="../css/style.css">
+    <!-- 禁用浏览器默认弹窗，完全由JS + 后端控制 -->
+</head>
+<body>
+    <div class="register-container">
+        <div class="register-card">
+            <h2>📘 HZU在线刷题</h2>
+            <p class="subhead">使用学号注册，开启刷题之旅</p >
+            
+            <!-- 注册表单，novalidate禁用原生验证，采用JS + 后端双重校验 -->
+            <form id="registerForm" novalidate>
+                <!-- 学号（必填） -->
+                <div class="form-group">
+                    <label for="student-id">学号 <span class="required">*</span></label>
+                    <input type="text" id="student-id" name="student_id"  
+				    autocomplete="off" required>
+                </div>
+                <!-- 姓名（必填） -->
+                <div class="form-group">
+                    <label for="student-name">姓名 <span class="required">*</span></label>
+                    <input type="text" id="student-name" name="student_name" 
+				    autocomplete="off" required>
+                </div>
+                <!-- 密码（必填） -->
+                <div class="form-group">
+                    <label for="password">密码 <span class="required">*</span></label>
+                    <input type="password" id="password" name="password" placeholder="不少于6位" autocomplete="new-password" required>
+                </div>
+                <!-- 班级（必填） -->
+                <div class="form-group">
+                    <label for="class-name">班级 <span class="required">*</span></label>
+                    <input type="text" id="class-name" name="class_name" placeholder="如：计算机科学1班" autocomplete="off" required>
+                </div>
+                <!-- 专业（必填） -->
+                <div class="form-group">
+                    <label for="major">专业 <span class="required">*</span></label>
+                    <input type="text" id="major" name="major" placeholder="如：计算机科学与技术" autocomplete="off" required>
+                </div>
+                <!-- 邮箱（选填） -->
+                <div class="form-group">
+                    <label for="email">邮箱</label>
+                    <input type="email" id="email" name="email" 
+					autocomplete="off">
+                </div>
+
+                <button type="submit" class="register-btn" id="registerBtn">注 册</button>
+                <p class="form-footnote">已有账号？<a href=" ">去登录</a ></p >
+            </form>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // API 基础路径
+            const API_BASE = ''; // 若部署在不同域名，可修改为完整地址，如 'http://localhost:3000'
+            const REGISTER_API = `${API_BASE}/api/auth/register`;
+
+            const registerForm = document.getElementById('registerForm');
+            const submitBtn = document.getElementById('registerBtn');
+
+            registerForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+
+                // ----- 获取表单值并去除首尾空格 -----
+                const studentId = document.getElementById('student-id').value.trim();
+                const studentName = document.getElementById('student-name').value.trim();
+                const password = document.getElementById('password').value;
+                const className = document.getElementById('class-name').value.trim();
+                const major = document.getElementById('major').value.trim();
+                const email = document.getElementById('email').value.trim();
+
+                // ----- 前端必填校验（与后端400对应，减少无效请求）-----
+                if (studentId === '') {
+                    alert('❌ 学号不能为空');
+                    return;
+                }
+                if (studentName === '') {
+                    alert('❌ 姓名不能为空');
+                    return;
+                }
+                if (password === '') {
+                    alert('❌ 密码不能为空');
+                    return;
+                }
+                if (className === '') {
+                    alert('❌ 班级不能为空');
+                    return;
+                }
+                if (major === '') {
+                    alert('❌ 专业不能为空');
+                    return;
+                }
+
+                // ----- 可选增强格式校验（推荐开启）-----
+                if (!/^\d{10,12}$/.test(studentId)) {
+                    alert('❌ 学号格式不正确（应为10-12位数字）');
+                    return;
+                }
+                if (password.length < 6) {
+                    alert('❌ 密码长度不能少于6位');
+                    return;
+                }
+                if (email !== '' && !/^\S+@\S+\.\S+$/.test(email)) {
+                    alert('❌ 邮箱格式不正确');
+                    return;
+                }
+
+                // ----- 构造请求体，字段名与后端严格一致 -----
+                const requestData = {
+                    student_id: studentId,
+                    student_name: studentName,
+                    password: password,
+                    class_name: className,
+                    major: major,
+                    email: email
+                };
+
+                // ----- 防重复提交 -----
+                submitBtn.disabled = true;
+                submitBtn.textContent = '注册中...';
+
+                try {
+                    const response = await fetch(REGISTER_API, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(requestData)
+                    });
+
+                    let result;
+                    try {
+                        result = await response.json();
+                    } catch (jsonError) {
+                        alert('服务器返回格式异常，请稍后重试');
+                        return;
+                    }
+
+                    // ----- 根据后端返回的code弹窗，完全对接需求文档 -----
+                    if (result && typeof result.code === 'number') {
+                        alert(`[${result.code}] ${result.message}`);
+
+                        // 注册成功（code:201）→ 重置表单，并引导跳转
+                        if (result.code === 201) {
+                            registerForm.reset();
+                            // 可选：延迟跳转到登录页
+                            setTimeout(() => {
+                                window.location.href = '/login.html';
+                            }, 1500);
+                        }
+                    } else {
+                        alert('注册操作完成，但返回格式异常');
+                    }
+
+                } catch (error) {
+                    console.error('Fetch错误:', error);
+                    alert('网络连接失败，请检查您的网络后重试');
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '注 册';
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

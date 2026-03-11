@@ -1,0 +1,274 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" content="惠州学院刷题系统">
+<title>惠州学院刷题系统·刷题页</title>
+<style>
+    *{
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    body{
+        background-color: #f5f7fa;
+        color: #333;
+        line-height: 1.6;
+    }
+    .container{
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+    .header{
+        background: #fff;
+        padding: 16px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    .option{
+        margin-bottom: 24px;
+    }
+    .optionitem{
+        display: block;
+        padding: 12px 16px;
+        margin-bottom: 12px;
+        border: 1px solid #e0e0e0;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .optionitem:hover{
+        background-color: #40a9ff;
+    }
+    .optionitem.selected{
+        border-color: #1890ff;
+        background-color: #e6f7ff;
+    }
+    .unitname{
+        font-size: 20px;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+    .progress{
+        color: #666;
+        font-size: 14px;
+    }
+    .questioncard{
+        background: #fff;
+        padding: 24px;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        margin-bottom: 20px;
+    }
+    .questioncontent{
+        font-size: 18px;
+        margin-bottom: 24px;
+    }
+    .toast{
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%,-50%);
+        padding: 16px 24px;
+        border-radius: 8px;
+        color: #fff;
+        font-size: 16px;
+        z-index: 9999;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+    .toast.show{
+        opacity: 1;
+    }
+    .toast.correct{
+        background-color: #52c41a;
+    }
+    .toast.incorrect{
+        background-color: #ff4d4f;
+    }
+    .finish-page{
+        display: none;
+        text-align: center;
+        background:#fff;
+        padding: 40px 24px;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    .finish-title{
+        font-size: 24px;
+        font-weight: 600;
+        margin-bottom: 16px;
+    }
+    .submitbtn{
+        width: 100%;
+        padding: 14px;
+        background-color: #1890ff;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        font-size: 16px;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    .submitbtn:hover{
+        background-color: #40a9ff;
+    }
+    .submitbtn:disabled{
+        background-color: #ccc;
+        cursor: not-allowed;
+    }
+    .backhome{
+        padding: 12px 24px;
+        background-color: #1890ff;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        font-size: 16px;
+        cursor: pointer;
+    }
+</style>
+</head>
+
+<body>
+<div class="container">
+    <div class="header">
+    <div class="unitname" id="unitName">单元名称</div>
+    <div class="progress" id="progress">第1题/共25题</div>
+    </div>
+    <div class="questioncard" id="questioncard">
+        <div class="questioncontent" id="questioncontent">题目内容</div>
+        <div class="option" id="options"></div>
+        <button class="submitbtn" id="submitbtn" disabled>提交答案</button>
+    </div>
+    <div class="finish-page" id="finishpage">
+        <div class="finish-title" id="finishtitle">单元完成！</div>
+        <div id="accuracy">正确率:0%</div>
+        <button class="backhome" id="backhomebtn">返回首页</button>
+    </div>
+    <div class="toast" id="toast"></div>
+</div>
+<script>
+    let state={
+        unitId:null,//当前单元id
+        mode:'sequence',//刷题模式
+        currentquestion:null,//当前正在作答的题目数量
+        selectedoption:null,//用户选中的选项
+        correctcount:0,//答对题数
+        totalcount:0//总题数
+    };
+    function getURL(){//获取URL
+        const param=new URLSearchParams(window.location.search);
+        state.unitId=param.get('unitId')||'1';
+        state.mode=param.get('mode')||'sequence';
+    }
+    function showtoast(message,isCorrect){//提示框显示的内容
+        const toast=document.getElementById('toast');
+        toast.textContent=message;
+        toast.className=`toast ${isCorrect ? 'correct' : 'incorrect'} show`;
+        setTimeout(()=>{toast.classList.remove('show');},2000);//弹出框2秒后消失
+    }
+    function renderquestion(data){//渲染题目，及时更新答题状态
+        state.currentquestion=data;
+        document.getElementById('unitName').textContent=`第${state.unitId}单元`;
+        document.getElementById('progress').textContent=`第${data.current_index}题/共${data.total_count}题`;
+        document.getElementById('questioncontent').textContent=data.content;
+        const optioncontainer=document.getElementById('options');
+        optioncontainer.innerHTML='';
+        Object.entries(data.options).forEach(([key,value])=>{
+            const option=document.createElement('label');//为每一个选项创建一个label
+            option.className='optionitem';
+            option.dataset.option=key;
+            option.innerHTML=`<span style="font-weight:600;margin-right:8px;">${key}.</span>${value}`;
+            option.addEventListener('click',()=>{
+                document.querySelectorAll('.optionitem').forEach(item=>{item.classList.remove('selected');});
+                option.classList.add('selected');
+                state.selectedoption=key;
+                document.getElementById('submitbtn').disabled=false;
+            });
+            optioncontainer.appendChild(option);
+        });
+        state.selectedoption=null;//重置选项状态
+        document.getElementById('submitbtn').disabled=true;
+    }
+    function renderfinish(){//渲染答题结束时的页面
+        document.getElementById('questioncard').style.display='none';
+        const finishpage=document.getElementById('finishpage');
+        finishpage.style.display='block';
+        const accuracy=state.totalcount>0?((state.correctcount/state.totalcount)*100).toFixed(1):0;//计算正确率
+        document.getElementById('accuracy').textContent=`正确率:${accuracy}%`;
+    }
+    async function fetchquestion() {//获取题目
+        try{
+            const response=await fetch(`/api/questions?unitId=${state.unitId}&mode=${state.mode}`);
+            const result=await response.json();
+            if(result.code===200){
+                renderquestion(result.data);
+            }
+            else{
+                showtoast('获取题目失败',false);
+            }
+        }catch(error){
+            console.error('获取题目错误:',error);
+            
+        }
+    }
+    async function fetchnextquestion() {//获取下一题题目
+        try{
+            const response=await fetch(`/api/questions/next?unitId=${state.unitId}&currentId=${state.currentquestion.id}&mode=${state.mode}`);
+            const result=await response.json();
+            if(result.code===200){
+                if(result.data){
+                    renderquestion(result.data);
+                }
+                else{
+                    renderfinish();
+                }
+            }
+            else{
+                showtoast('获取下一题失败',false);
+            }
+        }catch(error){
+            console.error('获取下一题错误:',error);
+        }
+    }
+    async function submitanswer() {//提交答案
+        if(!state.selectedoption){
+            showtoast('请选择一个选项',false);
+            return;
+        }
+        try{
+            const response=await fetch('/api/questions/validate',{
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({
+                    questionId:state.currentquestion.id,
+                    selectedOption:state.selectedoption  // O大写
+                })
+            });
+            const result=await response.json();
+            if(result.code===200){
+                state.totalcount++;
+                if(result.isCorrect){
+                    state.correctcount++;
+                }
+                showtoast(result.message,result.isCorrect);
+                setTimeout(()=>{fetchnextquestion();},2000);
+            }
+            else{
+                showtoast('提交失败',false);
+            }
+        }catch(error){
+            console.error('提交答案错误:',error);
+        }
+    }
+    function init(){//初始化函数
+        getURL();
+        fetchquestion();
+        document.getElementById('submitbtn').addEventListener('click',submitanswer);
+        document.getElementById('backhomebtn').addEventListener('click',()=>{window.location.href='/';});
+    }
+    init();
+</script>
+</body>
+</html>

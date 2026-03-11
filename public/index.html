@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>惠州学院刷题网站 - 首页</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f7fb;
+      min-height: 100vh;
+      padding: 24px 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .header {
+      margin-bottom: 36px;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 2.2rem;
+      color: #1e293b;
+      font-weight: 700;
+      position: relative;
+      display: inline-block;
+      padding-bottom: 12px;
+    }
+
+    .header h1::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80px;
+      height: 4px;
+      background: #1f6eeb;
+      border-radius: 4px;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      margin-top: 20px;
+    }
+
+    .unit-card {
+      background: white;
+      border-radius: 24px;
+      padding: 28px 20px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      border: 1px solid #e9eef2;
+      text-align: center;
+    }
+
+    .unit-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 16px 30px rgba(31, 110, 235, 0.12);
+      border-color: #1f6eeb;
+    }
+
+    .unit-name {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: #0f2b43;
+      margin-bottom: 12px;
+    }
+
+    .question-count {
+      display: inline-block;
+      background: #eef2f8;
+      color: #4b6584;
+      font-size: 1.1rem;
+      font-weight: 500;
+      padding: 8px 20px;
+      border-radius: 40px;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 60px;
+      color: #94a3b8;
+      font-size: 1.2rem;
+      grid-column: 1 / -1;
+    }
+
+    .loading::after {
+      content: '...';
+      animation: dots 1.5s steps(4, end) infinite;
+    }
+
+    @keyframes dots {
+
+      0%,
+      20% {
+        content: '.';
+      }
+
+      40% {
+        content: '..';
+      }
+
+      60%,
+      100% {
+        content: '...';
+      }
+    }
+
+    .error-message {
+      text-align: center;
+      padding: 40px;
+      color: #dc2626;
+      background: #fee2e2;
+      border-radius: 16px;
+      grid-column: 1 / -1;
+    }
+
+    .retry-btn {
+      margin-top: 16px;
+      padding: 10px 24px;
+      background: #dc2626;
+      color: white;
+      border: none;
+      border-radius: 40px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .retry-btn:hover {
+      background: #b91c1c;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px;
+      color: #64748b;
+      grid-column: 1 / -1;
+    }
+
+    @media (max-width: 1024px) {
+      .card-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .card-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+      }
+
+      .unit-name {
+        font-size: 1.3rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .card-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .header h1 {
+        font-size: 1.8rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <header class="header">
+      <h1>惠州学院刷题网站</h1>
+    </header>
+
+    <main>
+      <div class="card-grid" id="unitGrid">
+        <div class="loading">加载单元列表</div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const unitGrid = document.getElementById('unitGrid');
+
+    /**
+     * 获取单元列表
+     * 对接后端API: GET /api/units
+     * 后端返回格式: { code: 200, message: 'success', data: [{ id, name, question_count }] }
+     */
+    async function fetchUnits() {
+      try {
+        // 调用后端API
+        const response = await fetch('/api/units');
+        const result = await response.json();
+
+        // 根据后端返回格式判断
+        if (result.code === 200) {
+          return {
+            code: 200,
+            data: result.data  // result.data 就是单元数组
+          };
+        } else {
+          throw new Error(result.message || '加载失败');
+        }
+      } catch (error) {
+        console.error('API请求失败:', error);
+        throw error;
+      }
+    }
+
+    /**
+     * 渲染单元卡片
+     * @param {Array} units - 单元数据数组，每个单元包含 id, name, question_count
+     */
+    function renderUnits(units) {
+      if (!units || units.length === 0) {
+        unitGrid.innerHTML = `
+                    <div class="empty-state">
+                        📚 暂无单元数据
+                    </div>
+                `;
+        return;
+      }
+
+      const cardsHTML = units.map(unit => `
+                <div class="unit-card" data-id="${unit.id}">
+                    <div class="unit-name">${unit.name}</div>
+                    <span class="question-count">${unit.question_count}题</span>
+                </div>
+            `).join('');
+
+      unitGrid.innerHTML = cardsHTML;
+
+      // 为每个卡片添加点击事件
+      document.querySelectorAll('.unit-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const unitId = card.dataset.id;
+          // 跳转到模式选择页，携带unitId参数
+          window.location.href = `/mode.html?unitId=${unitId}`;
+        });
+      });
+    }
+
+    /**
+     * 显示错误信息
+     * @param {string} message - 错误提示
+     */
+    function showError(message = '加载失败，请重试') {
+      unitGrid.innerHTML = `
+                <div class="error-message">
+                    <div>❌ ${message}</div>
+                    <button class="retry-btn" onclick="loadUnits()">重新加载</button>
+                </div>
+            `;
+    }
+
+    /**
+     * 加载单元数据的主函数
+     */
+    async function loadUnits() {
+      try {
+        // 显示加载状态
+        unitGrid.innerHTML = '<div class="loading">加载单元列表</div>';
+
+        // 获取数据
+        const result = await fetchUnits();
+
+        // 根据返回状态判断
+        if (result.code === 200) {
+          renderUnits(result.data);
+        } else {
+          showError('数据加载失败');
+        }
+      } catch (error) {
+        showError('网络错误，请检查连接');
+      }
+    }
+
+    // 页面加载时自动获取数据
+    document.addEventListener('DOMContentLoaded', loadUnits);
+
+    // 将loadUnits暴露给全局，供重试按钮使用
+    window.loadUnits = loadUnits;
+  </script>
+</body>
+
+</html>

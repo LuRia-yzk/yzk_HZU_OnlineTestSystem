@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>选择刷题模式 - 惠州学院</title>
+  <style>
+    /* 全局样式重置 */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f7fb;
+      min-height: 100vh;
+      padding: 24px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      max-width: 600px;
+      width: 100%;
+    }
+
+    /* 返回按钮样式 */
+    .back-section {
+      margin-bottom: 20px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      background: white;
+      border: 1px solid #e9eef2;
+      border-radius: 40px;
+      color: #4b6584;
+      text-decoration: none;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03);
+    }
+
+    .back-btn:hover {
+      transform: translateX(-4px);
+      border-color: #1f6eeb;
+      color: #1f6eeb;
+      box-shadow: 0 6px 15px rgba(31, 110, 235, 0.1);
+    }
+
+    .back-arrow {
+      font-size: 1.2rem;
+    }
+
+    /* 主卡片样式 - 与首页统一 */
+    .mode-card {
+      background: white;
+      border-radius: 32px;
+      padding: 40px 30px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+      border: 1px solid #e9eef2;
+    }
+
+    /* 单元名称区域 */
+    .unit-section {
+      text-align: center;
+      margin-bottom: 40px;
+      padding-bottom: 24px;
+      border-bottom: 2px solid #f0f4fa;
+    }
+
+    .unit-label {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #94a3b8;
+      margin-bottom: 12px;
+    }
+
+    .unit-name {
+      font-size: 2rem;
+      font-weight: 600;
+      color: #0f2b43;
+      line-height: 1.3;
+      position: relative;
+      display: inline-block;
+      padding-bottom: 12px;
+    }
+
+    /* 单元名称下方的蓝色装饰线 */
+    .unit-name::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60px;
+      height: 3px;
+      background: #1f6eeb;
+      border-radius: 4px;
+    }
+
+    /* 模式按钮容器 */
+    .mode-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* 模式按钮样式 */
+    .mode-btn {
+      width: 100%;
+      padding: 30px 24px;
+      border: 2px solid #e9eef2;
+      border-radius: 24px;
+      background: white;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+    }
+
+    .mode-btn:hover {
+      transform: translateY(-4px);
+      border-color: #1f6eeb;
+      box-shadow: 0 12px 25px rgba(31, 110, 235, 0.12);
+    }
+
+    /* 按钮左侧信息区域 */
+    .mode-info {
+      flex: 1;
+    }
+
+    .mode-title {
+      font-size: 1.8rem;
+      font-weight: 600;
+      color: #0f2b43;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mode-icon {
+      font-size: 2rem;
+    }
+
+    .mode-desc {
+      font-size: 1rem;
+      color: #64748b;
+    }
+
+    /* 按钮右侧箭头 */
+    .mode-arrow {
+      font-size: 2rem;
+      color: #cbd5e1;
+      transition: all 0.3s ease;
+    }
+
+    .mode-btn:hover .mode-arrow {
+      color: #1f6eeb;
+      transform: translateX(6px);
+    }
+
+    /* 加载状态 */
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #94a3b8;
+      font-size: 1.1rem;
+    }
+
+    /* 错误提示 */
+    .error-message {
+      text-align: center;
+      padding: 30px;
+      color: #dc2626;
+      background: #fee2e2;
+      border-radius: 20px;
+      margin-top: 20px;
+    }
+
+    /* 移动端适配 */
+    @media (max-width: 480px) {
+      .mode-card {
+        padding: 30px 20px;
+      }
+
+      .unit-name {
+        font-size: 1.6rem;
+      }
+
+      .mode-title {
+        font-size: 1.5rem;
+      }
+
+      .mode-btn {
+        padding: 24px 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <!-- 返回首页按钮 -->
+    <div class="back-section">
+      <a href="/index.html" class="back-btn">
+        <span class="back-arrow">←</span>
+        返回首页
+      </a>
+    </div>
+
+    <!-- 模式选择主卡片 -->
+    <div class="mode-card">
+      <!-- 单元名称显示区域 -->
+      <div class="unit-section">
+        <div class="unit-label">当前单元</div>
+        <div class="unit-name" id="unitNameDisplay">加载中...</div>
+      </div>
+
+      <!-- 两个模式按钮（初始隐藏，加载成功后显示） -->
+      <div class="mode-buttons" id="modeButtons" style="display: none;">
+        <!-- 顺序刷题按钮 -->
+        <button class="mode-btn" id="sequenceBtn">
+          <div class="mode-info">
+            <div class="mode-title">
+              <span class="mode-icon">📋</span>
+              顺序刷题
+            </div>
+            <div class="mode-desc">按单元顺序依次练习，循序渐进</div>
+          </div>
+          <span class="mode-arrow">→</span>
+        </button>
+
+        <!-- 随机刷题按钮 -->
+        <button class="mode-btn" id="randomBtn">
+          <div class="mode-info">
+            <div class="mode-title">
+              <span class="mode-icon">🎲</span>
+              随机刷题
+            </div>
+            <div class="mode-desc">随机抽取题目，挑战你的反应</div>
+          </div>
+          <span class="mode-arrow">→</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== DOM元素获取 ====================
+    // 获取页面上需要操作的HTML元素
+    const unitNameDisplay = document.getElementById('unitNameDisplay');  // 显示单元名称的元素
+    const modeButtons = document.getElementById('modeButtons');          // 模式按钮容器
+    const sequenceBtn = document.getElementById('sequenceBtn');          // 顺序刷题按钮
+    const randomBtn = document.getElementById('randomBtn');              // 随机刷题按钮
+
+    // ==================== 工具函数 ====================
+
+    /**
+     * 从当前页面的URL中获取指定参数的值
+     * @param {string} name - 要获取的参数名，例如 'unitId'
+     * @returns {string|null} 返回参数值，如果没有找到则返回null
+     * 
+     * 示例：mode.html?unitId=1 调用 getUrlParam('unitId') 返回 '1'
+     */
+    function getUrlParam(name) {
+      const urlParams = new URLSearchParams(window.location.search);
+      return urlParams.get(name);
+    }
+
+    /**
+     * 获取单个单元信息
+     * 调用后端API: GET /api/units/:id
+     * @param {string} unitId - 单元ID
+     * @returns {Promise<object>} 返回单元数据 { id, name, question_count }
+     * 
+     * API响应格式：
+     * {
+     *   code: 200,
+     *   data: {
+     *     id: 1,
+     *     name: "第一章 函数",
+     *     question_count: 25
+     *   }
+     * }
+     */
+    async function fetchUnitDetail(unitId) {
+      const response = await fetch(`/api/units/${unitId}`);
+      const result = await response.json();
+
+      if (result.code === 200 && result.data) {
+        return result.data;  // 返回单元数据
+      } else {
+        throw new Error(result.message || '获取单元失败');
+      }
+    }
+
+    /**
+     * 显示错误信息
+     * @param {string} message - 要显示的错误提示文字
+     * 当参数缺失或API调用失败时，用这个函数显示错误
+     */
+    function showError(message) {
+      document.querySelector('.mode-card').innerHTML = `
+                <div class="error-message">
+                    ❌ ${message}
+                </div>
+            `;
+    }
+
+    // ==================== 页面初始化 ====================
+
+    /**
+     * 初始化页面
+     * 这是页面加载时运行的函数
+     * 负责：获取URL参数、调用API获取单元名称、绑定按钮事件
+     */
+    async function initPage() {
+      // 1. 从URL获取unitId参数
+      const unitId = getUrlParam('unitId');
+
+      // 2. 验证是否有unitId参数
+      if (!unitId) {
+        showError('缺少单元ID参数，请从首页进入');
+        return;
+      }
+
+      try {
+        // 3. 调用API获取单元详情
+        const unitData = await fetchUnitDetail(unitId);
+
+        // 4. 显示单元名称（直接使用API返回的name字段）
+        unitNameDisplay.textContent = unitData.name;
+
+        // 5. 显示模式按钮（初始是隐藏的）
+        modeButtons.style.display = 'flex';
+
+        // 6. 为顺序刷题按钮添加点击事件
+        sequenceBtn.addEventListener('click', () => {
+          // 跳转到practice.html，带上unitId和mode=sequence参数
+          window.location.href = `/practice.html?unitId=${unitId}&mode=sequence`;
+        });
+
+        // 7. 为随机刷题按钮添加点击事件
+        randomBtn.addEventListener('click', () => {
+          // 跳转到practice.html，带上unitId和mode=random参数
+          window.location.href = `/practice.html?unitId=${unitId}&mode=random`;
+        });
+
+      } catch (error) {
+        // 8. API调用失败时的降级处理
+        // 虽然无法获取具体名称，但用户仍然可以继续使用
+        unitNameDisplay.textContent = `单元 ${unitId}`;  // 显示"单元 1"作为后备
+        modeButtons.style.display = 'flex';               // 仍然显示按钮
+
+        // 绑定跳转事件（同上）
+        sequenceBtn.addEventListener('click', () => {
+          window.location.href = `/practice.html?unitId=${unitId}&mode=sequence`;
+        });
+        randomBtn.addEventListener('click', () => {
+          window.location.href = `/practice.html?unitId=${unitId}&mode=random`;
+        });
+
+        // 在控制台输出错误信息（不影响用户使用）
+        console.warn('使用降级显示：无法获取单元名称', error);
+      }
+    }
+
+    // 当HTML文档加载完成后执行initPage函数
+    document.addEventListener('DOMContentLoaded', initPage);
+  </script>
+</body>
+
+</html>

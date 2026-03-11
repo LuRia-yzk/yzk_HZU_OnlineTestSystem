@@ -1,0 +1,68 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" content="惠州学院刷题系统">
+<title>惠州学院刷题系统·登录</title>
+<link rel="stylesheet" href="../css/login.style.css">
+</head>
+
+<body>
+<div>
+<div>
+<h2 align="center">惠州学院刷题网站</h2>
+<div >
+    <input type="text" id="student_name" placeholder="姓名" required>
+    <input type="text" id="student_id" placeholder="学号" required>
+    <input type="password" id="password" placeholder="密码" required>
+</div>
+    <p>没有账号？<a href="register.html">去注册</a ></p >
+    <button onclick="login()">登录</button>
+    <div id="msg"></div>
+<script>
+    async function login()
+    {
+        var student_name,student_id,password;
+        student_name=document.getElementById('student_name').value.trim();
+        student_id=document.getElementById('student_id').value.trim();
+        password=document.getElementById('password').value.trim();
+        const msgdom=document.getElementById('msg');
+        if(!student_name||!student_id||!password){
+        msgdom.innerText='请将信息填写完整';
+        return;
+        }
+        else{
+            try{
+                const res=await
+                fetch('/routes/auth/login',{
+                    method:"POST",
+                    headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify({
+                        student_name:student_name,
+                        student_id:student_id,
+                        password:password
+                    })
+                });
+                const data=await res.json();
+                if(res.status===201){
+                    msgdom.innerText=data.message;//登录成功
+                }
+                else if(res.status===400){
+                    msgdom.innerText=data.message;//登录信息不能为空
+                }
+                else if(res.status===401){
+                    msgdom.innerText=data.message;//学号、姓名等信息存在错误
+                }
+                else{
+                    msgdom.innerText=data.message;//密码错误
+                }
+            }catch(err){
+                msgdom.innerText='网络错误/后端没启动';
+                console.error(err);
+            }
+        }
+    }
+</script>
+</div>
+</div>
+</body>
+</html>
