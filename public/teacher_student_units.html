@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>学生单元统计</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .unit-item {
+            margin: 10px 0;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .red { color: red; }
+        .green { color: green; }
+        .black { color: black; }
+        #back {
+            padding: 8px 16px;
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        #back:hover { background-color: #0b7dda; }
+    </style>
+</head>
+<body>
+    <button id="back">← 返回班级</button>
+    <h1 id="studentName"></h1>
+    <div id="units"></div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/auth/login.html';
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const studentId = urlParams.get('studentId');
+        const studentName = urlParams.get('studentName');
+        const classAvg = parseFloat(urlParams.get('classAvg')) || 0.5;
+        const className = urlParams.get('className') || '';
+
+        document.getElementById('studentName').textContent = studentName + ' 的单元统计';
+
+        async function loadUnits() {
+            try {
+                const res = await fetch(`/api/teacher/students/${studentId}/units?classAvg=${classAvg}`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const data = await res.json();
+                if (data.code === 200) {
+                    const container = document.getElementById('units');
+                    container.innerHTML = '';
+                    if (data.units.length === 0) {
+                        container.innerHTML = '<p>暂无该学生的答题记录</p>';
+                    } else {
+                        data.units.forEach(unit => {
+                            const div = document.createElement('div');
+                            div.className = 'unit-item ' + unit.color;
+                            div.innerHTML = `
+                                <span>单元：${unit.category}</span>
+                                <span>做题数：${unit.total}</span>
+                                <span>正确率：${(unit.accuracy * 100).toFixed(2)}%</span>
+                            `;
+                            container.appendChild(div);
+                        });
+                    }
+                } else {
+                    alert('获取数据失败：' + data.message);
+                }
+            } catch (err) {
+                alert('网络错误');
+            }
+        }
+
+        document.getElementById('back').onclick = () => {
+            window.location.href = `/teacher_class_stats.html?className=${encodeURIComponent(className)}`;
+        };
+
+        loadUnits();
+    </script>
+</body>
+</html>

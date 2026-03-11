@@ -15,50 +15,52 @@
     <input type="text" id="student_id" placeholder="学号" required>
     <input type="password" id="password" placeholder="密码" required>
 </div>
-    <p>没有账号？<a href="register.html">去注册</a ></p >
+    <p>没有账号？<a href="register.html">去注册</a></p>
     <button onclick="login()">登录</button>
     <div id="msg"></div>
 <script>
-    async function login()
-    {
-        var student_name,student_id,password;
-        student_name=document.getElementById('student_name').value.trim();
-        student_id=document.getElementById('student_id').value.trim();
-        password=document.getElementById('password').value.trim();
-        const msgdom=document.getElementById('msg');
-        if(!student_name||!student_id||!password){
-        msgdom.innerText='请将信息填写完整';
-        return;
+    async function login() {
+        const student_name = document.getElementById('student_name').value.trim();
+        const student_id = document.getElementById('student_id').value.trim();
+        const password = document.getElementById('password').value.trim();
+        const msgdom = document.getElementById('msg');
+        
+        if (!student_name || !student_id || !password) {
+            msgdom.innerText = '请将信息填写完整';
+            return;
         }
-        else{
-            try{
-                const res=await
-                fetch('/routes/auth/login',{
-                    method:"POST",
-                    headers:{'Content-Type':'application/json'},
-                    body:JSON.stringify({
-                        student_name:student_name,
-                        student_id:student_id,
-                        password:password
-                    })
-                });
-                const data=await res.json();
-                if(res.status===201){
-                    msgdom.innerText=data.message;//登录成功
+        
+        try {
+            // ✅ 修正请求地址为 /api/auth/login
+            const res = await fetch('/api/auth/login', {
+                method: "POST",
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    student_id: student_id,   // 后端只接受 student_id 和 password
+                    password: password
+                    // 注意：不需要发送 student_name，后端登录接口不需要
+                })
+            });
+            
+            const data = await res.json();
+            
+            if (res.status === 200) {  // 登录成功状态码为 200
+                // 保存 token 到 localStorage
+                localStorage.setItem('token', data.token);
+                
+                // 根据用户角色跳转到不同页面
+                if (data.user.role === 'teacher' || data.user.role === 'admin') {
+                    window.location.href = '/teacher_classes.html';
+                } else {
+                    window.location.href = '/';
                 }
-                else if(res.status===400){
-                    msgdom.innerText=data.message;//登录信息不能为空
-                }
-                else if(res.status===401){
-                    msgdom.innerText=data.message;//学号、姓名等信息存在错误
-                }
-                else{
-                    msgdom.innerText=data.message;//密码错误
-                }
-            }catch(err){
-                msgdom.innerText='网络错误/后端没启动';
-                console.error(err);
+            } else {
+                // 显示后端返回的错误信息
+                msgdom.innerText = data.message || '登录失败';
             }
+        } catch (err) {
+            msgdom.innerText = '网络错误/后端没启动';
+            console.error(err);
         }
     }
 </script>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>教师端 - 班级选择</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .class-btn {
+            display: block;
+            width: 200px;
+            margin: 10px 0;
+            padding: 10px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .class-btn:hover { background-color: #45a049; }
+        #logout {
+            float: right;
+            padding: 8px 16px;
+            background-color: #f44336;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        #logout:hover { background-color: #da190b; }
+    </style>
+</head>
+<body>
+    <button id="logout">退出登录</button>
+    <h1>选择班级</h1>
+    <div id="classList"></div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/auth/login.html';
+        }
+
+        async function loadClasses() {
+            try {
+                const res = await fetch('/api/teacher/classes', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const data = await res.json();
+                if (data.code === 200) {
+                    const container = document.getElementById('classList');
+                    container.innerHTML = '';
+                    if (data.classes.length === 0) {
+                        container.innerHTML = '<p>暂无班级数据</p>';
+                    } else {
+                        data.classes.forEach(className => {
+                            const btn = document.createElement('button');
+                            btn.className = 'class-btn';
+                            btn.textContent = className;
+                            btn.onclick = () => {
+                                window.location.href = `/teacher_class_stats.html?className=${encodeURIComponent(className)}`;
+                            };
+                            container.appendChild(btn);
+                        });
+                    }
+                } else {
+                    alert('获取班级失败：' + data.message);
+                }
+            } catch (err) {
+                alert('网络错误');
+            }
+        }
+
+        document.getElementById('logout').onclick = () => {
+            localStorage.removeItem('token');
+            window.location.href = '/auth/login.html';
+        };
+
+        loadClasses();
+    </script>
+</body>
+</html>

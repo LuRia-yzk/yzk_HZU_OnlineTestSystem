@@ -11,6 +11,10 @@ app.use('/api/auth', authRoutes);//接口
 app.use(express.static('public'));
 const practiceRoutes = require('./route/practice');
 app.use('/api', practiceRoutes); 
+
+const teacherRoutes = require('./routes/teacherRoutes');
+app.use('/api/teacher', teacherRoutes); // 教师端接口
+
 // 定义一个简单的路由
 app.get('/', (req, res) => {
   res.send('欢迎来到刷题平台！');
@@ -39,22 +43,22 @@ app.post('/api/register', (req, res) => {
 });
 
 // 登录路由
-app.post('/api/login', (req, res) => {
-  const { username, password } = req.body;
+//app.post('/api/login', (req, res) => {
+//  const { username, password } = req.body;
   
   // 简单的验证
-  if (!username || !password) {
-    return res.status(400).json({
-      error: '用户名和密码不能为空'
-    });
-  }
+//  if (!username || !password) {
+//    return res.status(400).json({
+//      error: '用户名和密码不能为空'
+//    });
+//  }
   
-  res.json({
-    message: '登录成功',
-    username: username,
-    token: 'fake-jwt-token-123'  // 暂时用假token
-  });
-});
+//  res.json({
+//    message: '登录成功',
+//    username: username,
+//    token: 'fake-jwt-token-123'  // 暂时用假token
+//  });
+//});
 
 // 题目相关的路由
 

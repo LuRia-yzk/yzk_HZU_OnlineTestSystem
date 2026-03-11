@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>班级统计</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .stats {
+            background-color: #f0f0f0;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+        .stats p { margin: 5px 0; font-size: 18px; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+        }
+        th {
+            background-color: #4CAF50;
+            color: white;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+            cursor: pointer;
+        }
+        #back {
+            padding: 8px 16px;
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        #back:hover { background-color: #0b7dda; }
+    </style>
+</head>
+<body>
+    <button id="back">← 返回班级列表</button>
+    <h1 id="className"></h1>
+    <div class="stats">
+        <p>总做题数: <span id="totalProblems">0</span></p>
+        <p>平均正确率: <span id="avgAccuracy">0%</span></p>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>学号</th>
+                <th>姓名</th>
+                <th>做题总数</th>
+                <th>正确数</th>
+                <th>正确率</th>
+            </tr>
+        </thead>
+        <tbody id="studentList"></tbody>
+    </table>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/auth/login.html';
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const className = urlParams.get('className');
+        document.getElementById('className').textContent = className;
+
+        async function loadStats() {
+            try {
+                const res = await fetch(`/api/teacher/classes/${encodeURIComponent(className)}/stats`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const data = await res.json();
+                if (data.code === 200) {
+                    document.getElementById('totalProblems').textContent = data.totalProblems;
+                    const avgPercent = (data.avgAccuracy * 100).toFixed(2);
+                    document.getElementById('avgAccuracy').textContent = avgPercent + '%';
+
+                    const tbody = document.getElementById('studentList');
+                    tbody.innerHTML = '';
+                    data.students.forEach(student => {
+                        const tr = document.createElement('tr');
+                        tr.onclick = () => {
+                            window.location.href = `/teacher_student_units.html?studentId=${student.id}&studentName=${encodeURIComponent(student.student_name)}&classAvg=${data.avgAccuracy}&className=${encodeURIComponent(className)}`;
+                        };
+                        tr.innerHTML = `
+                            <td>${student.student_id}</td>
+                            <td>${student.student_name}</td>
+                            <td>${student.total}</td>
+                            <td>${student.correct}</td>
+                            <td>${(student.accuracy * 100).toFixed(2)}%</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                } else {
+                    alert('获取数据失败：' + data.message);
+                }
+            } catch (err) {
+                alert('网络错误');
+            }
+        }
+
+        document.getElementById('back').onclick = () => {
+            window.location.href = '/teacher_classes.html';
+        };
+
+        loadStats();
+    </script>
+</body>
+</html>

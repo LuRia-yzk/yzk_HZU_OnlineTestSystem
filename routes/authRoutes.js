@@ -86,6 +86,46 @@ router.post('/register', async (req, res) => {
     }
 });
 
+// 登录接口
+router.post('/login', async (req, res) => {
+    const { student_id, password } = req.body;
+
+    if (!student_id || !password) {
+        return res.status(400).json({ code: 400, message: '学号和密码不能为空' });
+    }
+
+    try {
+        const [users] = await db.query('SELECT * FROM users WHERE student_id = ?', [student_id]);
+        if (users.length === 0) {
+            return res.status(401).json({ code: 401, message: '学号或密码错误' });
+        }
+
+        const user = users[0];
+
+        const isPasswordValid = await bcrypt.compare(password, user.password);
+        if (!isPasswordValid) {
+            return res.status(401).json({ code: 401, message: '学号或密码错误' });
+        }
+
+        const token = jwt.sign(
+            { userId: user.id, studentId: user.student_id, role: user.role },
+            JWT_SECRET,
+            { expiresIn: '7d' }
+        );
+
+        const { password: _, ...userWithoutPassword } = user;
+        res.status(200).json({
+            code: 200,
+            message: '登录成功',
+            token,
+            user: userWithoutPassword
+        });
+    } catch (err) {
+        console.error('登录失败:', err);
+        res.status(500).json({ code: 500, message: '服务器错误' });
+    }
+});
+
 
 // 获取当前登录用户信息
 router.get('/me', async (req, res) => {
